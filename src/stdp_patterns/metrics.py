@@ -1,14 +1,20 @@
 """Behavior metrics and success criterion (claim ledger row CL-METRICS-1).
 
-Definitions mirror upstream ``code/run_simulation.py`` lines 228-282 (latency,
-mean latency, false alarms, hit rate, success), evaluated over an evaluation tail
-whose upstream default is ``eval_end = min(duration_s / 3, 150)`` at call sites
-(e.g. 300-450 s for the 450 s run). Deliberate choices where upstream is implicit:
-pattern windows are those with start in ``[eval_start_s, eval_end_s)`` (a window
-may extend past ``eval_end_s``; spikes outside the evaluation range are ignored),
-windows are half-open ``[start, start + pattern_duration_s)``, latency is per hit
-window (first spike in the window), and false alarms are in-range output spikes
-outside every in-range pattern window.
+Brief-specified clean-room variant of upstream ``run_simulation.py`` 228-282
+(claim ledger ``CL-METRICS-1``, §(d)). Differences from upstream: per-window
+first-spike latency instead of mean over all positive-latency tail spikes; no
+80% tail-spike-count guard / -1 sentinel; window selection by start in
+``[eval_start_s, eval_end_s)`` instead of tripled 50 ms histogram bins. Carry all
+differences to ``docs/deviation_log.md`` (B8).
+
+Evaluated over an evaluation tail whose upstream default is
+``eval_end = min(duration_s / 3, 150)`` at call sites (e.g. 300-450 s for the
+450 s run). Local boundary conventions: pattern windows are those with start in
+``[eval_start_s, eval_end_s)`` (a window may extend past ``eval_end_s``; spikes
+outside the evaluation range are ignored), windows are half-open
+``[start, start + pattern_duration_s)``, latency is the first spike in the hit
+window, and false alarms are in-range output spikes outside every in-range
+pattern window.
 """
 from __future__ import annotations
 
