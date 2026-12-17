@@ -1,0 +1,8 @@
+.venv/
+reference/
+results/**/*.npz
+__pycache__/
+.pytest_cache/
+.joblib_cache/
+*.pyc
+*.egg-info/

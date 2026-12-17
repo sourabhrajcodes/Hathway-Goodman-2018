@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stdp-pattern-replication"
+version = "0.1.0"
+description = "Clean-room replication and research extension of Hathway & Goodman (2018) / Masquelier et al. (2008) STDP pattern learning"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy",
+    "brian2",
+    "matplotlib",
+    "joblib",
+]
+
+[project.optional-dependencies]
+numba = ["numba"]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
