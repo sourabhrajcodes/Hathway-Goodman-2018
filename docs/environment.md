@@ -83,4 +83,4 @@ The reduced baseline was measured on this environment at 93.90 s total script ti
 
 ## Verification
 
-Full test suite run twice at B11 on 2026-12-17 in this environment: `110 passed, 58 warnings` both times (59.13 s and 43.88 s). After the B12/B13 test additions the local full suite at B13 is `127 passed, 62 warnings` (123.74 s). All warnings are the external Brian2 `PyparsingDeprecationWarning` (`parseAll` argument deprecated in pyparsing). Fresh-clone verification commands/outcomes are recorded in `docs/results_summary.md` §5.
+Full test suite run twice at B11 on 2026-12-17 in this environment: `110 passed, 58 warnings` both times (59.13 s and 43.88 s). After the B12/B13 test additions the local full suite at B13 is `127 passed, 62 warnings` (123.74 s, warm Cython cache). In the fresh-clone verification the same suite was `127 passed, 62 warnings in 1816.35s (0:30:16)` exit 0 with a cold Cython cache (70 Cython extensions compiled on this Windows/MSVC machine); commands/outcomes are recorded in `docs/results_summary.md` §5. All warnings are the external Brian2 `PyparsingDeprecationWarning` (`parseAll` argument deprecated in pyparsing).

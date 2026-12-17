@@ -122,4 +122,25 @@ The pre-registered common calibration caveat in `research/05 - Contribution Thes
 
 ## 5. Fresh-clone verification log
 
-<!-- FRESH_CLONE_LOG -->
+**Verified 2026-12-17** on a real clone outside the vault, using a fresh virtual environment and fresh install:
+
+```powershell
+git clone "C:\Users\Asus\OneDrive\Documents\new life\ai note taking\stdp-pattern-replication" "C:\Users\Asus\AppData\Local\Temp\opencode\stdp-fresh-clone"
+# cloned HEAD 0d68574c3531ff34bfe6f8184898d9c7b76c77c1 (then fast-forwarded docs-only to e84516a855f7c73c6cb586ceae04772598560110)
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -U pip          # pip 26.3.1
+.venv\Scripts\python.exe -m pip install -e ".[dev]"   # exit 0 (run from clone root)
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe scripts\reproduce\run_reduced.py --out C:\Users\Asus\AppData\Local\Temp\opencode\fresh-reduced-out
+.venv\Scripts\python.exe scripts\reproduce\run_reduced.py
+```
+
+| Step | Outcome on fresh clone |
+|---|---|
+| Tracked files only | `git ls-files results/reduced_baseline` lists `manifest.json`, `summary.json`, `epsp.png`, four `figures/*.png`; binaries `output_spikes.npy`, `final_weights.npy`, `inputs.npz` are absent (gitignored). |
+| Install | First `pip install -e ".[dev]"` invocation was mistakenly run from the vault working directory and failed with `does not appear to be a Python project: neither 'setup.py' nor 'pyproject.toml' found` (operator cwd error, not a repo defect). Re-run from the clone root: exit 0; installed Python 3.12.10, numpy 2.5.5, brian2 2.10.1, matplotlib 3.11.2, pytest 9.2.0, cython 3.1.3, joblib 1.6.0 (same versions as the recorded environment). |
+| `pytest -q` (cold `~/.cython` cache for this clone path) | **`127 passed, 62 warnings in 1816.35s (0:30:16)`**, exit 0. Warnings are the external Brian2 `PyparsingDeprecationWarning`. The cold run compiled 70 Cython extensions on this Windows/MSVC machine (~30 min); the recorded working repo with warm cache ran the same suite in 123.74 s. |
+| `run_reduced.py --out <temp>` | Exit 0, **150.38 s** total (manifest `wall_time_s=91.5208 s` cold compile + seed/input/simulation). Wrote `manifest.json`, `summary.json`, `epsp.png`, `output_spikes.npy` (19,968 B), `final_weights.npy` (1,728 B), `inputs.npz` (3,675,788 B), and `figures/{fig1_epsp_kernel,fig2_learning_rules,fig3_raster_weights,fig4_manifest_summary}.png`. Manifest `git_sha=e84516a855f7c73c6cb586ceae04772598560110`, `config_hash=cd3b5e07530c2470b254b903fa09d49c02a441c3f97392a3403f9d19d4cee771`; summary JSON **equal to tracked `results/reduced_baseline/summary.json`** (`success=false`, `hit_rate=1.0`, `false_alarm_count=632`, `mean_latency_ms=3.0121212121215666`, `n_output_spikes=961`, `n_pattern_windows=33`). Tracked files in the clone untouched (`git status --short` clean). |
+| `run_reduced.py` default (clone `results/reduced_baseline`) | Exit 0, **36.58 s** total (warm compile cache; new manifest `wall_time_s=20.9983 s`). Because the clone lacked binaries, the artifact-aware cache treated the tracked manifest as stale and re-ran the baseline: wrote `output_spikes.npy`, `final_weights.npy`, `inputs.npz` and refreshed clone `manifest.json` + `figures/fig4_manifest_summary.png` (summary values unchanged: `success=false`, `hit_rate=1.0`, `false_alarm_count=632`, `mean_latency_ms=3.012121`, `n_output_spikes=961`). Clone `git status --short`: `M results/reduced_baseline/manifest.json`, `M results/reduced_baseline/figures/fig4_manifest_summary.png`. |
+
+**Issues handled (no failure on the committed verification tree):** before verification, code audit identified that tracked manifests in a fresh clone have no gitignored binaries yet the runner/experiment cache checks accepted them; both cache checks now require `summary.json`, `output_spikes.npy`, `final_weights.npy`, and `inputs.npz` alongside a matching manifest (`docs/deviation_log.md` §11), `run_reduced.py` gained `--out DIR`, and regression tests were added (`tests/test_network.py::test_runner_cache_and_rerun_on_config_change`, `tests/test_figures.py::test_run_reduced_cli_out_override`). The final clone run passed all tests and produced identical summary numbers; the only command failure during verification was the first pip install from the wrong directory (operator error). Local full test suite after the fixes: `127 passed, 62 warnings in 123.74s`.

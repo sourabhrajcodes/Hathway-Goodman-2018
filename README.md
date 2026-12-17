@@ -113,7 +113,7 @@ docs/
   method_notes.md           equations, units, seeding/determinism contract, metrics, benchmarks
   figure_map.md             figure-to-claim mapping and paper-vs-ours panel summary
   environment.md            recorded machine, package versions, Brian2 device/codegen target
-  design.md, plan.md        project design and implementation plan
+  design.md, plan.md        initial project design and implementation plan (historical)
 research/                   Phase A notes (reading notes, code map/claim ledger, literature matrix, novelty audit, thesis/plan)
 reference/                  pinned upstream snapshot fetched by script (gitignored, read-only)
 LICENSE                     GNU GPL v3.0 full text (code); docs/research notes are CC BY 4.0

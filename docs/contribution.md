@@ -10,7 +10,7 @@ The deliverable is reproducible mechanism attribution and provenance repair, not
 
 ## 2. Novelty audit summary (search-bounded, 2026-12-17)
 
-The audit in [research/04 - Novelty Audit.md](../research/04%20-%20Novelty%20Audit.md) is **not a systematic review** and its negative findings are **search-bounded** to the logged 2026-12-17 queries (GitHub unauthenticated code search unavailable; no code was run in the audit). The accompanying verified literature matrix ([research/03 - Cross-Field Literature Matrix.md](../research/03%20-%20Cross-Field%20Literature%20Matrix.md)) contains 85 verified works; the audit records 16 prior-work entries (P1–P16) with checked identifiers.
+The audit in [research/04 - Novelty Audit.md](../research/04%20-%20Novelty%20Audit.md) is **not a systematic review** and its negative findings are **search-bounded** to the logged 2026-12-17 queries (GitHub unauthenticated code search unavailable; no code was run in the audit). The accompanying verified literature matrix ([research/03 - Cross-Field Literature Matrix.md](../research/03%20-%20Cross-Field%20Literature%20Matrix.md)) contains 85 verified works; the audit records 16 prior-work entries (P1–P16): P1–P3 and P5–P16 carry checked identifiers, while P4 is an audit-only negative search with no bibliographic identifier.
 
 **Nearest prior work and overlap:**
 
