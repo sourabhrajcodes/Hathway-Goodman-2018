@@ -136,7 +136,7 @@ stdp-pattern-replication/
 - **inputs.py**: reproduce the paper's input construction — variable-rate Poisson (30–90 Hz, ~64 Hz mean, no refractory period), 50 ms pattern carried by 50% of 2,000 neurons at 25% presentation frequency with jitter; pattern vs non-pattern neurons rate-matched; optional spike deletion. Binned at `dt`; duplicate spikes within a time bin are dropped and the affected fraction audited (~0.25% at `dt=1e-4`). Inputs saved once as deterministic arrays so upstream and clean-room can consume identical spike trains.
 - **neuron.py**: ODEs extracted from the article and cross-checked with upstream code, noting any typo candidates explicitly in `docs/method_notes.md` (`du/dt`, `dx/dt`, `da/dt` with tau_m=10 ms, tau_s=2.5 ms, tau_syn=2.5 ms, T=500, X=alpha-kernel normalization, A=-3T; presynaptic spike increments x by w; postsynaptic spike sets u=2T, x=0, a=1). Integrator configurable (`linear`/exact default; `euler`, `rk2`, `rk4`, `exponential_euler` for sensitivity); EPSP kernel vs instantaneous-jump mode. Test: ODE EPSP matches analytic alpha function within tolerance.
 - **synapses.py**: STDP rules as explicit event logic — RNN default; NN and ATA implemented for ablation; Δt=0 tie policies `pre_post` (Brian default), `mean_ltp_ltd` (Δt=0 fix), `no_op`; weights clipped `[wmin, wmax]`; trace time constants from the paper (tau+ = 16.8 ms, tau- = 33.7 ms, a+ = 2^-5, a- = 0.85 a+). Unit tests on synthetic spike sequences verify which pre/post pairs change weights and signs.
-- **network.py**: constructs `brian2.Network` from config; default codegen target `numpy` for Windows portability, `cython` optional; isolated per-run temp/runtime dir; records device/preferences; supports parallel jobs without shared build directories.
+- **network.py**: constructs `brian2.Network` from config; leaves Brian2 `auto` codegen target (resolves to `cython` on the recorded Windows/Python 3.12 environment; `numpy` is the documented fallback via `prefs.codegen.target = "numpy"` when no compiler is available); isolated per-run temp/runtime dir; records device/preferences; supports parallel jobs without shared build directories.
 - **metrics.py**: exact paper criterion — success if hit rate > 98%, zero false alarms, mean latency < 10 ms over the last 150 s; latency 0 when output spike falls outside pattern; convergence reported in output discharges and seconds. Unit-tested with synthetic spike cases.
 - **figures.py**: paper-style plots + side-by-side original-vs-ours comparison panels; regenerates figures only from saved results.
 - **runner.py**: `reduced` and `paper` presets; config-hash cache; per-run `manifest.json` (git SHA, package versions, platform, seed, config hash, wall time, command); joblib parallelism with isolated runtime dirs; no plotting inside simulation.
@@ -157,7 +157,7 @@ stdp-pattern-replication/
 - **M5 — Packaging and publication artifacts**: README (question, quickstart, paper-vs-ours results, contribution, AI disclosure), citation file, archived release, vault note links, and (only if approved) start manuscript/replication-report drafting. Acceptance: fresh-clone quickstart verified; repo links and claim ledger complete.
 
 ### 5.6 Compute policy
-- Local: reduced N/T presets and single-trial standard configs for reproduction; default `numpy` codegen to avoid compiler issues on Windows; parallel runs isolated per process.
+- Local: reduced N/T presets and single-trial standard configs for reproduction; Brian2 `auto` codegen (resolves to `cython` on the recorded Windows/Python 3.12 environment; `numpy` fallback when no compiler is available); parallel runs isolated per process.
 - Full 100-replication robustness sweeps: cluster/PBS/Slurm-style scripts, never default locally; any long run must be explicitly requested and justified.
 - Every reported number comes from a saved `manifest.json` and result artifact.
 
@@ -169,7 +169,7 @@ stdp-pattern-replication/
 |---|---|
 | A modern port or extension already exists | Novelty audit first; adjust thesis and experiments before building; cite prior art honestly |
 | Original input-generation details are only partially in the article | Reverse-engineer from `create_input.py`, encode assumptions in tests, audit rates/duplicate fraction; log deviations |
-| Old 2018 pins fail on Python 3.12/Windows | Clean-room skips old scripts; `reference/` only for parity, run via its own env if needed; numpy codegen default |
+| Old 2018 pins fail on Python 3.12/Windows | Clean-room skips old scripts; `reference/` only for parity, run via its own env if needed; Brian2 `auto` codegen (`cython` on recorded environment; `numpy` fallback if no compiler) |
 | Determinism hard across platforms/Numba | Define determinism contract within environment; fix all three RNG seeds; record manifest; test repeatability |
 | Full sweeps too expensive | Reduced presets, clear separation between "reduced reproduction" and "full paper replication" in all claims |
 | Citation hallucination / shallow lit scan | DOI resolution before entry; excluded when unverifiable; tiered sources; cross-field lanes reviewed by me before synthesis |

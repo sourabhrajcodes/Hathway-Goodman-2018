@@ -7,9 +7,9 @@ This repository is a clean-room replication and research extension of:
 - **Hathway, P. & Goodman, D. F. M. (2018).** *[Re] Spike Timing Dependent Plasticity Finds the Start of Repeating Patterns in Continuous Spike Trains.* ReScience C 4(1) #6. DOI: [10.5281/zenodo.1327348](https://doi.org/10.5281/zenodo.1327348). Archived upstream code: <https://github.com/ReScience-Archives/Hathway-Goodman-2018>
 - **Original paper:** Masquelier, T., Guyonneau, R. & Thorpe, S. J. (2008). *Spike Timing Dependent Plasticity Finds the Start of Repeating Patterns in Continuous Spike Trains.* PLoS ONE 3(1): e1377. DOI: [10.1371/journal.pone.0001377](https://doi.org/10.1371/journal.pone.0001377)
 
-This repo is **not a fork** of the archived upstream repository and is **not affiliated with or endorsed by the original authors**. The archived 2018 code is used only as a read-only reference/parity oracle; the package being built here will be a clean-room, test-driven implementation from the papers and their documented claims.
+This repo is **not a fork** of the archived upstream repository and is **not affiliated with or endorsed by the original authors**. The archived 2018 code is used only as a read-only reference/parity oracle; the package here is a clean-room, test-driven implementation from the papers and their documented claims.
 
-## What is planned
+## What is included
 
 1. **Phase A — research analysis:** verified reading notes, claim↔evidence ledger, cross-field literature synthesis (8 lanes), novelty audit, multi-route GO/STOP decision matrix, and a pre-registered experiment plan.
 2. **Phase B — code:** a clean-room Python 3.12 + Brian2 package (`stdp_patterns`) with deterministic seeds, a pure-NumPy STDP oracle, Brian2 network runner, metrics matching the paper's success criterion, reduced-reproduction configs/figures, pre-registered extension experiments, and documented deviations.

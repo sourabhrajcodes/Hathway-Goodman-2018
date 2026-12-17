@@ -333,7 +333,7 @@ def test_jump_mode_has_immediate_jump():
     assert np.max(u[sel]) >= 1.0  # jump of ~1.2 weight units visible
 ```
 - [ ] **Step 2: Run new tests → FAIL.**
-- [ ] **Step 3: Implement `neuron.py`**; use `brian2` units correctly (`ms`, `second`), default numpy codegen and fresh device/network state inside probes; reset globals via local Network only (no leaking monitors).
+- [ ] **Step 3: Implement `neuron.py`**; use `brian2` units correctly (`ms`, `second`), Brian2 `auto` codegen (resolves to `cython` on the recorded Windows/Python 3.12 environment; `numpy` fallback when no compiler is available) and fresh device/network state inside probes; reset globals via local Network only (no leaking monitors).
 - [ ] **Step 4: Run `python -m pytest tests/test_neuron.py -q` → PASS.**
 - [ ] **Step 5: Commit** `feat: add neuron equations, analytic EPSP reference, and probes`.
 
@@ -487,7 +487,7 @@ def test_runner_writes_manifest_and_results(tmp_path):
     assert (out / "summary.json").exists() and (out / "output_spikes.npy").exists()
 ```
 - [ ] **Step 2: Run tests → FAIL.**
-- [ ] **Step 3: Implement `network.py`, `runner.py`, minimal `figures.py`.** Set Brian2 clock per run (`defaultclock.dt = cfg.dt_s * second` via local `Clock` passed to objects to avoid global leakage); use `set_device` only if needed; default codegen target `numpy`; no plotting inside simulation.
+- [ ] **Step 3: Implement `network.py`, `runner.py`, minimal `figures.py`.** Set Brian2 clock per run (`defaultclock.dt = cfg.dt_s * second` via local `Clock` passed to objects to avoid global leakage); use `set_device` only if needed; leave Brian2 `auto` codegen target (`cython` on the recorded Windows/Python 3.12 environment; `numpy` fallback when no compiler is available); no plotting inside simulation.
 - [ ] **Step 4: Run `python -m pytest tests/test_network.py -q` → PASS.**
 - [ ] **Step 5: Commit** `feat: add network builder, experiment runner, and manifests`.
 
