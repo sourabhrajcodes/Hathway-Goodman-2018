@@ -1,5 +1,7 @@
 # Paper-standard baseline (Hathway & Goodman 2018; Masquelier et al. 2008).
-# N=2000, 50% pattern afferents (1000), 50 ms pattern at 25% frequency,
+# N=2000, 50% pattern afferents (1000), 50 ms pattern windows with
+# pattern_frequency=0.25 as the fraction of 50 ms slots presented
+# (rejection-sampled non-adjacent slots, not Hz: 25% of slots = 2250 starts in 450 s),
 # 1 ms jitter, no deletion, 64 Hz mean input (30-90 Hz config range),
 # 450 s run at dt=1e-4 s. Neuron/synapse values mirror config.py defaults:
 # T=0.5*number_pat=500, A=-3T=-1500, w_initial=1.9*T/2000=0.475.

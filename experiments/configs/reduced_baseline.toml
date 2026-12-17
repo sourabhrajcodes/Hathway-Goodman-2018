@@ -1,7 +1,8 @@
-# Reduced local baseline: same physical parameters as paper_baseline.toml
-# except N=200 input neurons and a 20 s run (runtime-bounded local scaffold).
-# With 100 pattern afferents and T=500 the paper threshold/weight are not
-# rescaled for N; see docs/deviation_log.md and docs/method_notes.md.
+# Reduced local baseline: A7 pre-registered shared reduced preset (N=200, 20 s).
+# Same physics as paper_baseline.toml except threshold=50.0, afterpotential_A=-150.0
+# (T=50, A=-3T scaled for 100 pattern afferents; w_initial=0.475 unchanged).
+# pattern_frequency=0.25 is the fraction of 50 ms slots carrying a pattern
+# (rejection-sampled non-adjacent slots), not Hz. See docs/deviation_log.md and docs/method_notes.md.
 seed = 0
 dt_s = 0.0001
 duration_s = 20.0
@@ -21,8 +22,8 @@ mean_rate_hz = 64.0
 tau_m_ms = 10.0
 tau_s_ms = 2.5
 tau_syn_ms = 2.5
-threshold = 500.0
-afterpotential_A = -1500.0
+threshold = 50.0
+afterpotential_A = -150.0
 epsp_mode = "kernel"
 jump_delta_u = 1.2
 integrator = "linear"
