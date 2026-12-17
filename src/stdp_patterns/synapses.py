@@ -10,7 +10,9 @@ successful pairing clears the opposite pending spike.
 Simultaneous pre/post spikes (times within ``TIE_TOL_MS = 1e-9 ms``) are
 processed in one bin with pre before post.  Tie policies:
   - ``pre_post``: pre processed before post -> ``+a_plus``.
-  - ``mean_ltp_ltd``: ``0.5 * (a_plus - a_minus)``.
+  - ``mean_ltp_ltd``: ``0.5 * (a_plus + a_minus)`` (pre-registered midpoint
+    magnitude; the same-step LTP trace is ``a_plus`` and adds
+    ``0.5 * (a_minus - a_plus)``).
   - ``no_op``: no weight change.
 Weights are clipped to ``[w_min, w_max]`` after every event/update.
 
@@ -48,7 +50,7 @@ def _tie_delta(cfg: SynapseConfig) -> float:
     if cfg.tie_policy == "pre_post":
         return float(cfg.a_plus)
     if cfg.tie_policy == "mean_ltp_ltd":
-        return 0.5 * (float(cfg.a_plus) - float(cfg.a_minus))
+        return 0.5 * (float(cfg.a_plus) + float(cfg.a_minus))
     return 0.0
 
 
@@ -150,7 +152,7 @@ def _rnn_code_parts(cfg: SynapseConfig) -> tuple[str, str, str]:
             "apost = 1\n"
         )
     elif cfg.tie_policy == "mean_ltp_ltd":
-        mean_delta = 0.5 * (a_plus - a_minus)
+        mean_delta = 0.5 * (a_plus + a_minus)
         on_post = (
             "tie = int(t == last_pre_t) * int(apre > 0)\n"
             f"w = clip(w + {a_plus!r}*apre + tie*({mean_delta!r} - {a_plus!r}), "

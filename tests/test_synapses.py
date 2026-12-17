@@ -40,12 +40,16 @@ def test_alternation_and_nearest():
     assert w[-1] == pytest.approx(0.5 + expected_ltp(cfg, 5.0) - expected_ltd(cfg, 8.0))
 
 
+MEAN_TIE_DELTA = 0.5 * (2.0**-5 + 0.85 * 2.0**-5)
+
+
 def test_tie_policies():
+    assert MEAN_TIE_DELTA == pytest.approx(0.02890625)
     base = dict(w_initial=0.5)
     _, w = reference_rnn_weights([10.0], [10.0], SynapseConfig(**base, tie_policy="pre_post"))
     assert w[-1] == pytest.approx(0.5 + 2.0**-5)
     _, w = reference_rnn_weights([10.0], [10.0], SynapseConfig(**base, tie_policy="mean_ltp_ltd"))
-    assert w[-1] == pytest.approx(0.5 + 0.5 * (2.0**-5 - 0.85 * 2.0**-5))
+    assert w[-1] == pytest.approx(0.5 + MEAN_TIE_DELTA)
     _, w = reference_rnn_weights([10.0], [10.0], SynapseConfig(**base, tie_policy="no_op"))
     assert w[-1] == pytest.approx(0.5)
 
@@ -95,7 +99,7 @@ def test_tie_tolerance_detects_simultaneous_spikes():
     eps = 5e-10  # within 1e-9 ms tolerance
     for policy, delta in (
         ("pre_post", 2.0**-5),
-        ("mean_ltp_ltd", 0.5 * (2.0**-5 - 0.85 * 2.0**-5)),
+        ("mean_ltp_ltd", MEAN_TIE_DELTA),
         ("no_op", 0.0),
     ):
         cfg = SynapseConfig(w_initial=0.5, tie_policy=policy)
@@ -122,7 +126,7 @@ def test_tie_consumes_pending_state_and_later_pair_still_updates():
     ("policy", "delta"),
     [
         ("pre_post", 2.0**-5),
-        ("mean_ltp_ltd", 0.5 * (2.0**-5 - 0.85 * 2.0**-5)),
+        ("mean_ltp_ltd", 0.5 * (2.0**-5 + 0.85 * 2.0**-5)),
         ("no_op", 0.0),
     ],
 )
