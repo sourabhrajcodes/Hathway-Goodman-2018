@@ -44,13 +44,13 @@ from stdp_patterns.synapses import synapse_code
 TINY_TOML = """
 seed = 7
 dt_s = 1e-4
-duration_s = 0.1
+duration_s = 0.2
 
 [input]
 n_neurons = 4
 pattern_fraction = 0.5
 pattern_duration_ms = 20.0
-pattern_frequency = 50.0
+pattern_frequency = 0.5
 jitter_sd_ms = 0.0
 
 [synapse]
@@ -123,7 +123,7 @@ def test_run_simulation_empty_inputs_leave_weights_untouched():
         input=InputConfig(
             n_neurons=3,
             pattern_fraction=0.5,
-            pattern_frequency=50.0,
+            pattern_frequency=0.5,
             pattern_duration_ms=10.0,
         ),
     )
@@ -148,7 +148,7 @@ def test_run_simulation_spikes_drive_epsps_and_stdp():
         input=InputConfig(
             n_neurons=20,
             pattern_fraction=0.5,
-            pattern_frequency=50.0,
+            pattern_frequency=0.5,
             pattern_duration_ms=20.0,
             jitter_sd_ms=0.0,
         ),
@@ -349,9 +349,9 @@ def test_runner_writes_manifest_and_results(tmp_path):
     ]:
         assert key in summary
     # Default evaluation tail: last min(duration/3, 150) s.
-    assert summary["eval_end_s"] == pytest.approx(0.1)
-    assert summary["eval_start_s"] == pytest.approx(0.1 - 0.1 / 3.0)
-    assert summary["n_pattern_windows"] == 1  # only pattern start 0.08 s lies in [0.0667, 0.1)
+    assert summary["eval_end_s"] == pytest.approx(0.2)
+    assert summary["eval_start_s"] == pytest.approx(0.2 - 0.2 / 3.0)
+    assert summary["n_pattern_windows"] == 1  # alternating 0.5 starts 0.05/0.15; only 0.15 in tail
 
     spikes = load_inputs(out / "inputs.npz")
     assert spikes.times_s.ndim == 1 and spikes.times_s.size > 0
