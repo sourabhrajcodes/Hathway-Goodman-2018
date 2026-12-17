@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import math
 import shlex
 from pathlib import Path
 
@@ -12,7 +13,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from .config import RunConfig, load_config
+from .config import RunConfig, config_hash, load_config
+from .metrics import HIT_RATE_MIN, MAX_MEAN_LATENCY_MS
 from .neuron import SPIKE_TIME_MS, analytic_epsp_shape, probe_epsp
 from .synapses import reference_weight_trajectory
 
@@ -69,26 +71,65 @@ def _read_json(path: Path) -> dict:
 
 
 def _resolve_config(results_dir: Path) -> RunConfig:
-    """Find the run config: local config.toml, manifest --config, reduced config, defaults."""
-    local = results_dir / "config.toml"
-    if local.exists():
-        return load_config(local)
+    """Resolve the run config whose hash matches manifest['config_hash'].
+
+    Candidates in order: local config.toml, manifest command --config path,
+    repo reduced_baseline.toml, RunConfig defaults. A candidate is accepted only
+    when config_hash(candidate) equals the manifest hash; otherwise ValueError is
+    raised so figures/regenerated arrays never silently use the wrong config.
+    """
     manifest_path = results_dir / "manifest.json"
-    if manifest_path.exists():
+    if not manifest_path.exists():
+        raise FileNotFoundError(f"missing manifest.json in {results_dir}")
+    manifest = _read_json(manifest_path)
+    expected = manifest.get("config_hash") if isinstance(manifest, dict) else None
+    if not isinstance(expected, str) or not expected:
+        raise ValueError(
+            f"cannot resolve config for {results_dir}: manifest.json has no config_hash"
+        )
+
+    candidates: list[tuple[str, Path]] = [
+        ("local config.toml", results_dir / "config.toml")
+    ]
+    try:
+        tokens = shlex.split(str(manifest.get("command", "")))
+    except (ValueError, TypeError):
+        tokens = []
+    if "--config" in tokens:
+        idx = tokens.index("--config")
+        if idx + 1 < len(tokens):
+            candidates.append(("manifest --config", Path(tokens[idx + 1])))
+    candidates.append(
+        (
+            "repo reduced_baseline.toml",
+            REPO_ROOT / "experiments" / "configs" / "reduced_baseline.toml",
+        )
+    )
+
+    tried: list[str] = []
+    for label, path in candidates:
+        if not path.exists():
+            tried.append(f"{label}={path} (missing)")
+            continue
         try:
-            command = str(_read_json(manifest_path).get("command", ""))
-            tokens = shlex.split(command)
-            if "--config" in tokens:
-                idx = tokens.index("--config")
-                cfg_path = Path(tokens[idx + 1])
-                if cfg_path.exists():
-                    return load_config(cfg_path)
-        except (OSError, ValueError, IndexError, TypeError):
-            pass
-    reduced = REPO_ROOT / "experiments" / "configs" / "reduced_baseline.toml"
-    if reduced.exists():
-        return load_config(reduced)
-    return RunConfig()
+            cfg = load_config(path)
+        except (OSError, ValueError) as exc:
+            tried.append(f"{label}={path} (unreadable: {exc})")
+            continue
+        actual = config_hash(cfg)
+        if actual == expected:
+            return cfg
+        tried.append(f"{label}={path} (hash {actual})")
+
+    default_cfg = RunConfig()
+    default_hash = config_hash(default_cfg)
+    if default_hash == expected:
+        return default_cfg
+    tried.append(f"RunConfig() defaults (hash {default_hash})")
+    raise ValueError(
+        f"cannot resolve config for {results_dir}: no candidate matches manifest "
+        f"config_hash {expected}; tried: " + "; ".join(tried)
+    )
 
 
 def _load_simulation_arrays(results_dir: Path, cfg: RunConfig):
@@ -202,6 +243,10 @@ def _figure_raster_weights(
     pattern_duration_s = float(
         summary.get("pattern_duration_s", cfg.input.pattern_duration_ms / 1000.0)
     )
+    # Match metrics.evaluate_behavior: only spikes in [eval_start_s, eval_end_s) count.
+    output_spikes = output_spikes[
+        (output_spikes >= eval_start_s) & (output_spikes < eval_end_s)
+    ]
     starts = np.asarray(spikes.pattern_starts_s, dtype=np.float64)
     tail_starts = starts[(starts >= eval_start_s) & (starts < eval_end_s)]
     if tail_starts.size == 0:
@@ -329,11 +374,46 @@ def _figure_raster_weights(
     return _save_figure(fig, out_path)
 
 
+def _verdict_text(summary: dict) -> str:
+    """Render the success verdict from summary fields, naming the failed criteria."""
+    if bool(summary.get("success", False)):
+        return "SUCCESS: true"
+    reasons: list[str] = []
+    hit_rate = summary.get("hit_rate")
+    try:
+        hr = float(hit_rate)
+    except (TypeError, ValueError):
+        hr = None
+    if hr is None or not math.isfinite(hr) or hr <= HIT_RATE_MIN:
+        reasons.append(f"hit_rate={hit_rate} <= {HIT_RATE_MIN:g}")
+
+    false_alarms = summary.get("false_alarm_count")
+    valid_fa = (
+        isinstance(false_alarms, (int, float))
+        and not isinstance(false_alarms, bool)
+        and math.isfinite(float(false_alarms))
+    )
+    if not valid_fa or false_alarms != 0:
+        reasons.append(f"false_alarm_count={false_alarms} != 0")
+
+    latency = summary.get("mean_latency_ms")
+    try:
+        lat = float(latency)
+    except (TypeError, ValueError):
+        lat = None
+    if lat is None or not math.isfinite(lat) or not (0.0 < lat < MAX_MEAN_LATENCY_MS):
+        reasons.append(f"mean_latency_ms={latency} not in (0, {MAX_MEAN_LATENCY_MS:g})")
+    if not reasons:
+        return "SUCCESS: false"
+    return "SUCCESS: false (" + "; ".join(reasons) + ")"
+
+
 def _figure_manifest_summary(
     manifest: dict, summary: dict, cfg: RunConfig, out_path: Path
 ) -> Path:
     packages = manifest.get("packages", {}) or {}
     cfg_hash = str(manifest.get("config_hash", "n/a"))
+    preset = str(manifest.get("preset", "unknown"))
     manifest_lines = [
         "Manifest",
         "--------",
@@ -364,17 +444,12 @@ def _figure_manifest_summary(
         f"input_duplicate_frac:  {summary.get('input_duplicate_fraction', 'n/a')}",
     ]
     success = bool(summary.get("success", False))
-    if success:
-        verdict = "SUCCESS: true"
-    elif summary.get("hit_rate") == 1.0:
-        verdict = "SUCCESS: false (hit_rate 1.0 but false alarms > 0)"
-    else:
-        verdict = "SUCCESS: false"
+    verdict = _verdict_text(summary)
 
     fig, ax = plt.subplots(figsize=(10.5, 4.6))
     ax.axis("off")
     ax.set_title(
-        "Reduced reproduction manifest & summary\n"
+        f"{preset.capitalize()} reproduction manifest & summary\n"
         "[CL-METRICS-1, CL-RUNTIME-1, CL-SOFTWARE-1, CL-DETERMINISM-1]",
         fontsize=11,
     )
@@ -395,11 +470,12 @@ def _figure_manifest_summary(
         0.5, 0.055, verdict, transform=ax.transAxes, ha="center", va="bottom",
         fontsize=10, fontweight="bold", color="tab:green" if success else "tab:red",
     )
+    scope_label = "reduced, not paper scale" if preset == "reduced" else f"{preset} preset"
     ax.text(
         0.5, 0.015,
         f"scope: N={cfg.input.n_neurons}, duration={cfg.duration_s:g} s, "
         f"T={cfg.neuron.threshold:g}, A={cfg.neuron.afterpotential_A:g} "
-        "(reduced, not paper scale) | see docs/figure_map.md and docs/deviation_log.md",
+        f"({scope_label}) | see docs/figure_map.md and docs/deviation_log.md",
         transform=ax.transAxes, ha="center", va="bottom", fontsize=8, color="0.3",
     )
     fig.subplots_adjust(left=0.01, right=0.99, top=0.86, bottom=0.02)

@@ -1,10 +1,17 @@
+import json
 import shutil
+import struct
 from pathlib import Path
 
 import matplotlib
 import pytest
 
-from stdp_patterns.figures import save_comparison_figures
+from stdp_patterns.config import config_hash
+from stdp_patterns.figures import (
+    _resolve_config,
+    _verdict_text,
+    save_comparison_figures,
+)
 from stdp_patterns.runner import run_config_and_save
 
 TINY_TOML = """
@@ -42,6 +49,21 @@ def tiny_results(tmp_path_factory):
     return out_dir
 
 
+def _png_phys_dpi(path):
+    data = path.read_bytes()
+    pos = len(PNG_MAGIC)
+    while pos + 8 <= len(data):
+        length = int.from_bytes(data[pos:pos + 4], "big")
+        ctype = data[pos + 4:pos + 8]
+        payload = data[pos + 8:pos + 8 + length]
+        if ctype == b"pHYs":
+            ppu_x, ppu_y, unit = struct.unpack(">IIB", payload)
+            assert unit == 1
+            return ppu_x * 0.0254, ppu_y * 0.0254
+        pos += 12 + length
+    return None
+
+
 def _assert_pngs(paths, out_dir):
     assert len(paths) == len(EXPECTED_FIGURES)
     assert {Path(p).name for p in paths} == EXPECTED_FIGURES
@@ -51,6 +73,10 @@ def _assert_pngs(paths, out_dir):
         assert p.exists()
         assert p.stat().st_size > 1000
         assert p.read_bytes()[:8] == PNG_MAGIC
+        dpi = _png_phys_dpi(p)
+        assert dpi is not None
+        assert dpi[0] == pytest.approx(150.0, abs=0.1)
+        assert dpi[1] == pytest.approx(150.0, abs=0.1)
 
 
 def test_save_comparison_figures_creates_pngs(tiny_results, tmp_path):
@@ -85,3 +111,74 @@ def test_save_comparison_figures_missing_results_raises(tmp_path):
     (summary_only / "manifest.json").write_text("{}", encoding="utf-8")
     with pytest.raises(FileNotFoundError, match="summary.json"):
         save_comparison_figures(summary_only, tmp_path / "figs2")
+
+
+def test_resolve_config_requires_matching_hash(tiny_results, tmp_path):
+    partial = tmp_path / "stale_config"
+    partial.mkdir()
+    for name in ("manifest.json", "summary.json"):
+        shutil.copy2(tiny_results / name, partial / name)
+    manifest = json.loads((partial / "manifest.json").read_text(encoding="utf-8"))
+    missing = tmp_path / "deleted_tiny.toml"
+    manifest["command"] = f"--config '{missing.as_posix()}'"
+    (partial / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    # Original config gone and no local config.toml: reduced fallback hash differs.
+    with pytest.raises(ValueError, match="config_hash"):
+        _resolve_config(partial)
+
+    # A local config.toml with different constants must also fail.
+    (partial / "config.toml").write_text(
+        TINY_TOML.replace("seed = 7", "seed = 8"), encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="config_hash"):
+        _resolve_config(partial)
+
+    # Matching local config.toml is accepted even when the manifest path is gone.
+    (partial / "config.toml").write_text(TINY_TOML, encoding="utf-8")
+    cfg = _resolve_config(partial)
+    assert config_hash(cfg) == manifest["config_hash"]
+
+
+def test_resolve_config_missing_config_hash_raises(tmp_path):
+    no_hash = tmp_path / "no_hash"
+    no_hash.mkdir()
+    (no_hash / "manifest.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="config_hash"):
+        _resolve_config(no_hash)
+
+
+def test_verdict_text_derives_reason_from_summary_fields():
+    assert _verdict_text(
+        {"success": True, "hit_rate": 1.0, "false_alarm_count": 0, "mean_latency_ms": 2.0}
+    ) == "SUCCESS: true"
+
+    false_alarms = _verdict_text(
+        {"success": False, "hit_rate": 1.0, "false_alarm_count": 632, "mean_latency_ms": 3.0}
+    )
+    assert "false_alarm_count=632" in false_alarms
+    assert "hit_rate" not in false_alarms
+    assert "mean_latency_ms" not in false_alarms
+
+    missing_latency = _verdict_text(
+        {
+            "success": False,
+            "hit_rate": 1.0,
+            "false_alarm_count": 0,
+            "mean_latency_ms": float("nan"),
+        }
+    )
+    assert "mean_latency_ms" in missing_latency
+    assert "false_alarm_count" not in missing_latency
+    assert "hit_rate" not in missing_latency
+
+    slow = _verdict_text(
+        {"success": False, "hit_rate": 1.0, "false_alarm_count": 0, "mean_latency_ms": 10.0}
+    )
+    assert "mean_latency_ms=10.0" in slow
+
+    low_hit_rate = _verdict_text(
+        {"success": False, "hit_rate": 0.5, "false_alarm_count": 0, "mean_latency_ms": 3.0}
+    )
+    assert "hit_rate=0.5" in low_hit_rate
+    assert "false_alarm_count" not in low_hit_rate
