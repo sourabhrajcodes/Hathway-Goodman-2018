@@ -169,6 +169,19 @@ def generate_inputs(input_cfg: InputConfig, duration_s: float, dt_s: float, seed
         first[0] = True
         first[1:] = sorted_keys[1:] != sorted_keys[:-1]
         kept = order[first]
+        # Brian2's SpikeGeneratorGroup bins spikes with a +1e-3*dt shift before
+        # checking for duplicate neuron/time-step pairs; drop those too so every
+        # saved input train is accepted by the runner unchanged.
+        kept_times = all_times[kept]
+        kept_ids = all_ids[kept]
+        brian_bins = np.floor((kept_times + 1.0e-3 * dt_s) / dt_s).astype(np.int64)
+        brian_keys = brian_bins * n + kept_ids.astype(np.int64)
+        order2 = np.lexsort((kept_times, brian_keys))
+        sorted_keys2 = brian_keys[order2]
+        first2 = np.empty(kept.size, dtype=bool)
+        first2[0] = True
+        first2[1:] = sorted_keys2[1:] != sorted_keys2[:-1]
+        kept = kept[order2[first2]]
         duplicate_fraction = (total_generated - kept.size) / total_generated
         times = all_times[kept]
         ids = all_ids[kept]

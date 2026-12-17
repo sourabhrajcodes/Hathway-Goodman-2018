@@ -9,12 +9,14 @@ import numpy as np
 import pytest
 
 from stdp_patterns.config import (
+    InputConfig,
     NeuronConfig,
     RunConfig,
     config_hash,
     load_config,
     validate_config,
 )
+from stdp_patterns.inputs import generate_inputs
 from stdp_patterns.neuron import neuron_equations, probe_afterpotential
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -199,6 +201,22 @@ def test_zero_afterpotential_validates_and_no_hyperpolarization():
     )
     assert t_zero.shape == t_neg.shape
     assert float(u_neg.min()) < 0.0
+
+
+def test_generated_inputs_unique_in_brian2_timebins():
+    cfg = InputConfig(
+        n_neurons=200,
+        pattern_fraction=0.5,
+        pattern_duration_ms=50.0,
+        pattern_frequency=0.25,
+        jitter_sd_ms=1.0,
+    )
+    for seed in (1, 3, 5):
+        spikes = generate_inputs(cfg, 20.0, 1e-4, seed)
+        # SpikeGeneratorGroup shifts by 1e-3*dt before checking duplicate neuron/time-step pairs.
+        brian_bins = np.floor((spikes.times_s + 1e-3 * 1e-4) / 1e-4).astype(np.int64)
+        keys = brian_bins * cfg.n_neurons + spikes.neuron_ids.astype(np.int64)
+        assert len(np.unique(keys)) == keys.size
 
 
 def test_neuron_equations_uses_configured_A_and_T():
