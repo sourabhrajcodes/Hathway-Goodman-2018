@@ -99,6 +99,7 @@ def test_configs_are_frozen():
     RunConfig(input=InputConfig(mean_rate_hz=0.0)),
     RunConfig(input=InputConfig(pattern_duration_ms=0.0)),
     RunConfig(input=InputConfig(pattern_frequency=0.0)),
+    RunConfig(input=InputConfig(pattern_frequency=1.5)),
     RunConfig(input=InputConfig(n_neurons=0)),
     RunConfig(input=InputConfig(jitter_sd_ms=float("nan"))),
     RunConfig(dt_s=float("inf")),

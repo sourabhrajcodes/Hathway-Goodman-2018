@@ -11,6 +11,7 @@ from .config import InputConfig, RunConfig, validate_config
 NOISE_RATE_HZ = 10.0
 ENVELOPE_PERIOD_S = 1.0
 MAX_SILENCE_S = 0.05
+SLOT_S = 0.05
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,44 @@ def _poisson_uniform(rng: np.random.Generator, rate_hz: float, n: int, duration_
     return times, ids
 
 
+def _pattern_slot_mask(n_slots: int, frequency: float, rng: np.random.Generator) -> np.ndarray:
+    """Return the bool mask of pattern-present 50 ms slots (aligned to t=0).
+
+    Semantics follow upstream ``make_pattern_presentation_array`` intent at the
+    pre-registered fractions: ``0.5`` is the special strictly alternating
+    ``[0, 1, 0, 1, ...]`` schedule (first pattern at 0.05 s); any other valid
+    fraction targets ``floor(n_slots * frequency)`` non-adjacent slots by
+    rejection sampling. Counts are capped at the maximum non-adjacent density
+    ``ceil(n_slots / 2)``.
+    """
+    mask = np.zeros(n_slots, dtype=bool)
+    if n_slots == 0:
+        return mask
+    if frequency == 0.5:
+        mask[1::2] = True
+        return mask
+    target = min(int(np.floor(n_slots * frequency)), (n_slots + 1) // 2)
+    # A maximal non-adjacent set on a path has size >= ceil(n/3), so the
+    # rejection loop cannot dead-end while target <= ceil(n/3).
+    if target <= (n_slots + 2) // 3:
+        placed = 0
+        while placed < target:
+            idx = int(rng.integers(0, n_slots))
+            if (
+                mask[idx]
+                or (idx > 0 and mask[idx - 1])
+                or (idx + 1 < n_slots and mask[idx + 1])
+            ):
+                continue
+            mask[idx] = True
+            placed += 1
+        return mask
+    # Dense non-0.5 fractions: same non-adjacent slot set sampled directly.
+    y = np.sort(rng.choice(n_slots - target + 1, size=target, replace=False))
+    mask[y + np.arange(target)] = True
+    return mask
+
+
 def generate_inputs(input_cfg: InputConfig, duration_s: float, dt_s: float, seed: int) -> InputSpikes:
     """Generate base variable-rate trains, 10 Hz noise, and jittered pattern copies."""
     validate_config(RunConfig(seed=seed, dt_s=dt_s, duration_s=duration_s, input=input_cfg))
@@ -77,8 +116,10 @@ def generate_inputs(input_cfg: InputConfig, duration_s: float, dt_s: float, seed
     # Additive constant 10 Hz Poisson noise.
     noise_times, noise_ids = _poisson_uniform(rng, NOISE_RATE_HZ, n, duration_s)
 
-    # Pattern timing grid and pattern-carrying neurons.
-    pattern_starts = np.arange(0.0, duration_s, 1.0 / input_cfg.pattern_frequency, dtype=np.float64)
+    # Pattern timing: 50 ms slot grid aligned to t=0; floor/int slot count as upstream.
+    n_slots = int(duration_s / SLOT_S)
+    slot_mask = _pattern_slot_mask(n_slots, input_cfg.pattern_frequency, rng)
+    pattern_starts = np.flatnonzero(slot_mask).astype(np.float64) * SLOT_S
     n_pattern = int(round(n * input_cfg.pattern_fraction))
     if n_pattern > 0:
         pattern_ids = np.sort(rng.choice(n, size=n_pattern, replace=False)).astype(np.int32)

@@ -5,6 +5,13 @@ from stdp_patterns.config import InputConfig
 from stdp_patterns.inputs import generate_inputs, load_inputs, save_inputs
 
 cfg = InputConfig(n_neurons=200, pattern_fraction=0.5, jitter_sd_ms=1.0)
+SLOT_S = 0.05
+
+
+def _slot_indices(starts):
+    scaled = np.asarray(starts) / SLOT_S
+    assert np.allclose(scaled, np.round(scaled), atol=1e-9)
+    return np.round(scaled).astype(int)
 
 
 def test_deterministic_and_seed_sensitive():
@@ -37,6 +44,22 @@ def test_pattern_neurons_and_starts():
     assert len(s.pattern_starts_s) > 0
     assert np.all(np.diff(s.pattern_starts_s) > 0)
     assert np.all((s.pattern_starts_s >= 0) & (s.pattern_starts_s < 20.0))
+    slots = _slot_indices(s.pattern_starts_s)
+    assert slots.size == int(np.floor((20.0 / SLOT_S) * cfg.pattern_frequency))
+    assert np.all(np.diff(slots) >= 2)  # non-adjacent 50 ms slots
+
+
+def test_pattern_slot_schedule_frequency_half_alternates():
+    half = InputConfig(
+        n_neurons=200,
+        pattern_fraction=0.5,
+        jitter_sd_ms=1.0,
+        pattern_frequency=0.5,
+    )
+    s = generate_inputs(half, 20.0, 1e-4, seed=3)
+    slots = _slot_indices(s.pattern_starts_s)
+    assert np.array_equal(slots, np.arange(1, 400, 2))
+    assert s.pattern_starts_s[0] == pytest.approx(0.05)
 
 
 def test_validation_and_roundtrip(tmp_path):

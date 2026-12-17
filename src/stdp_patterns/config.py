@@ -105,7 +105,10 @@ def validate_config(cfg: RunConfig) -> None:
     _int_at_least("input.n_neurons", inp.n_neurons, 1)
     _fraction("input.pattern_fraction", inp.pattern_fraction)
     _positive("input.pattern_duration_ms", inp.pattern_duration_ms)
-    _positive("input.pattern_frequency", inp.pattern_frequency)
+    if not 0.0 < _finite("input.pattern_frequency", inp.pattern_frequency) <= 1.0:
+        raise ValueError(
+            f"input.pattern_frequency must be in (0, 1], got {inp.pattern_frequency!r}"
+        )
     _non_negative("input.jitter_sd_ms", inp.jitter_sd_ms)
     _fraction("input.deletion_fraction", inp.deletion_fraction)
     _positive("input.min_rate_hz", inp.min_rate_hz)
