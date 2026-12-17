@@ -1,3 +1,5 @@
+> **Historical snapshot — superseded by [docs/claim_ledger.md](../docs/claim_ledger.md).** This Phase A note names planned tests/statuses that were later implemented or replaced; see the claim ledger and `docs/` for current status.
+
 # Code Map and Claim Ledger — Hathway & Goodman (2018)
 
 **Status:** Phase A evidence artifact · verified against upstream commit `b97268d7880b05a1ef67900b60e537f356f5194e` and saved data on 2026-12-17.
