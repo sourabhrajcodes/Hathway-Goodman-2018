@@ -230,6 +230,12 @@ def _figure_learning_rules(cfg: RunConfig, out_path: Path) -> Path:
     return _save_figure(fig, out_path)
 
 
+def _format_optional_ms(value) -> str:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return "n/a"
+    return f"{float(value):.3f}" if math.isfinite(float(value)) else "n/a"
+
+
 def _figure_raster_weights(
     results_dir: Path, cfg: RunConfig, summary: dict, out_path: Path
 ) -> Path:
@@ -361,7 +367,7 @@ def _figure_raster_weights(
     top = float(np.nanmax(latencies_ms)) * 1.2 if valid_latency.any() else 1.0
     ax_latency.set_ylim(0.0, max(11.0, top))
     ax_latency.set_title(
-        f"Tail latency: mean={float(summary.get('mean_latency_ms', float('nan'))):.3f} ms, "
+        f"Tail latency: mean={_format_optional_ms(summary.get('mean_latency_ms'))} ms, "
         f"hit_rate={float(summary.get('hit_rate', float('nan'))):.3f}, "
         f"FA={summary.get('false_alarm_count', 'n/a')}\n[CL-FIG3, CL-METRICS-1]",
         fontsize=10,

@@ -363,6 +363,23 @@ def test_runner_writes_manifest_and_results(tmp_path):
     assert summary["n_output_spikes"] == output_spikes.size
 
 
+def test_runner_summary_is_strict_json_with_zero_hits(tmp_path):
+    cfg_path = tmp_path / "tiny.toml"
+    cfg_path.write_text(TINY_TOML, encoding="utf-8")
+    out_dir = tmp_path / "run"
+    run_config_and_save(cfg_path, out_dir, preset="reduced")
+    text = (out_dir / "summary.json").read_text(encoding="utf-8")
+
+    def reject_constant(value):
+        raise ValueError(f"non-strict JSON constant: {value}")
+
+    summary = json.loads(text, parse_constant=reject_constant)
+    assert summary["n_pattern_windows"] == 1
+    assert summary["hit_rate"] == 0.0
+    assert summary["mean_latency_ms"] is None
+    assert summary["success"] is False
+
+
 def test_runner_cache_and_rerun_on_config_change(tmp_path):
     cfg_path = tmp_path / "tiny.toml"
     cfg_path.write_text(TINY_TOML, encoding="utf-8")

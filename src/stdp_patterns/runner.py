@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
+import math
 import platform
 import shlex
 import subprocess
@@ -44,6 +45,18 @@ def _git_sha() -> str:
 
 
 ARTIFACT_NAMES = ("summary.json", "output_spikes.npy", "final_weights.npy", "inputs.npz")
+
+
+def _json_safe(value):
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {key: _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, np.generic):
+        return _json_safe(value.item())
+    return value
 
 
 def _cached_manifest(manifest_path: Path, cfg_hash: str) -> bool:
@@ -103,7 +116,8 @@ def run_config_and_save(
         "input_duplicate_fraction": spikes.duplicate_fraction,
     }
     (out / "summary.json").write_text(
-        json.dumps(summary_payload, indent=2), encoding="utf-8"
+        json.dumps(_json_safe(summary_payload), indent=2, allow_nan=False),
+        encoding="utf-8",
     )
 
     manifest = {
