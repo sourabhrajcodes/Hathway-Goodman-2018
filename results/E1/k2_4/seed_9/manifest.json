@@ -1,0 +1,15 @@
+{
+  "git_sha": "f04f449ff6ae0e53e7943060e44044b76ab18fed",
+  "config_hash": "db5d6a6297504cbfc661841a9b64196756ce7f4edafa374561a561f719ac757e",
+  "seed": 9,
+  "preset": "reduced",
+  "packages": {
+    "numpy": "2.5.5",
+    "brian2": "2.10.1",
+    "matplotlib": "3.11.2",
+    "python": "3.12.10"
+  },
+  "created_at": "2026-12-17T14:39:18.197758+00:00",
+  "wall_time_s": 10.373189800004184,
+  "command": "'C:\\Users\\Asus\\OneDrive\\Documents\\new life\\ai note taking\\stdp-pattern-replication\\.venv\\Scripts\\python.exe' -m stdp_patterns.runner --config 'C:\\Users\\Asus\\OneDrive\\Documents\\new life\\ai note taking\\stdp-pattern-replication\\results\\E1\\k2_4\\seed_9\\config.toml' --out 'C:\\Users\\Asus\\OneDrive\\Documents\\new life\\ai note taking\\stdp-pattern-replication\\results\\E1\\k2_4\\seed_9' --preset reduced"
+}

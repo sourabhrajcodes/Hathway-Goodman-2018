@@ -1,0 +1,13 @@
+{
+  "hit_rate": 1.0,
+  "false_alarm_count": 647,
+  "mean_latency_ms": 3.429032258064547,
+  "n_output_spikes": 935,
+  "n_pattern_windows": 31,
+  "success": false,
+  "eval_start_s": 13.333333333333332,
+  "eval_end_s": 20.0,
+  "pattern_duration_s": 0.05,
+  "input_spike_count": 302420,
+  "input_duplicate_fraction": 0.004188454091645483
+}

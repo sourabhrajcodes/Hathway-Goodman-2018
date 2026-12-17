@@ -1,0 +1,35 @@
+seed = 2
+dt_s = 0.0001
+duration_s = 20.0
+
+[input]
+n_neurons = 200
+pattern_fraction = 0.5
+pattern_duration_ms = 50.0
+pattern_frequency = 0.5
+jitter_sd_ms = 1.0
+deletion_fraction = 0.0
+min_rate_hz = 30.0
+max_rate_hz = 90.0
+mean_rate_hz = 64.0
+
+[neuron]
+tau_m_ms = 10.0
+tau_s_ms = 2.5
+tau_syn_ms = 2.5
+threshold = 50.0
+afterpotential_A = -150.0
+epsp_mode = "kernel"
+jump_delta_u = 1.2
+integrator = "linear"
+
+[synapse]
+w_initial = 0.475
+w_min = 0.0
+w_max = 1.0
+tau_plus_ms = 16.8
+tau_minus_ms = 33.7
+a_plus = 0.03125
+a_minus = 0.0265625
+rule = "rnn"
+tie_policy = "no_op"

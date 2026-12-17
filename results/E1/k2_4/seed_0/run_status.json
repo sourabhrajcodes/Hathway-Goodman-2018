@@ -1,0 +1,8 @@
+{
+  "status": "ok",
+  "config_hash": "178e76e1006c80e0b7fc0eb673b00372ec8cb4445f1bb4364a4bf015a81f74ed",
+  "total_wall_time_s": 26.40171779999946,
+  "warnings": [
+    "PyparsingDeprecationWarning: 'parseAll' argument is deprecated, use 'parse_all'"
+  ]
+}
