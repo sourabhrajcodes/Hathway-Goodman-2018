@@ -83,4 +83,4 @@ The reduced baseline was measured on this environment at 93.90 s total script ti
 
 ## Verification
 
-Full test suite run twice on 2026-12-17 in this environment: `110 passed, 58 warnings` both times (59.13 s and 43.88 s). All warnings are the external Brian2 `PyparsingDeprecationWarning` (`parseAll` argument deprecated in pyparsing).
+Full test suite run twice at B11 on 2026-12-17 in this environment: `110 passed, 58 warnings` both times (59.13 s and 43.88 s). After the B12/B13 test additions the local full suite at B13 is `127 passed, 62 warnings` (123.74 s). All warnings are the external Brian2 `PyparsingDeprecationWarning` (`parseAll` argument deprecated in pyparsing). Fresh-clone verification commands/outcomes are recorded in `docs/results_summary.md` §5.

@@ -1,0 +1,47 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+title: "Clean-room replication and research extension of Hathway & Goodman (2018) / Masquelier et al. (2008) STDP repeating-pattern learning"
+version: 0.1.0
+date-released: 2026-12-17
+authors:
+  - name: "sourabhrajcodes"
+repository-code: "https://github.com/sourabhrajcodes/Hathway-Goodman-2018"
+url: "https://github.com/sourabhrajcodes/Hathway-Goodman-2018"
+license: GPL-3.0-only
+keywords:
+  - STDP
+  - spiking neural network
+  - pattern learning
+  - reproducibility
+  - Brian2
+references:
+  - type: article
+    title: "[Re] Spike Timing Dependent Plasticity Finds the Start of Repeating Patterns in Continuous Spike Trains"
+    authors:
+      - family-names: Hathway
+        given-names: Peter
+      - family-names: Goodman
+        given-names: Dan F. M.
+    year: 2018
+    journal: "ReScience C"
+    volume: 4
+    issue: 1
+    doi: "10.5281/zenodo.1327348"
+    url: "https://doi.org/10.5281/zenodo.1327348"
+  - type: article
+    title: "Spike Timing Dependent Plasticity Finds the Start of Repeating Patterns in Continuous Spike Trains"
+    authors:
+      - family-names: Masquelier
+        given-names: Timothée
+      - family-names: Guyonneau
+        given-names: Rudy
+      - family-names: Thorpe
+        given-names: Simon J.
+    year: 2008
+    journal: "PLoS ONE"
+    volume: 3
+    issue: 1
+    start: "e1377"
+    doi: "10.1371/journal.pone.0001377"
+    url: "https://doi.org/10.1371/journal.pone.0001377"
