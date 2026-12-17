@@ -1,6 +1,7 @@
 .venv/
 reference/
 results/**/*.npz
+results/**/*.npy
 __pycache__/
 .pytest_cache/
 .joblib_cache/
