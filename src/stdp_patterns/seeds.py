@@ -28,14 +28,19 @@ class SeedRecord:
 
 
 def seed_all(seed: int) -> SeedRecord:
-    """Seed global NumPy, Brian2, and (if installed) Numba RNGs."""
+    """Seed global NumPy, Brian2, and (if installed) Numba RNGs.
+
+    Legacy NumPy/Brian2/Numba seeding is reduced modulo 2**32 (the legacy
+    NumPy seed range); ``SeedRecord.seed`` and ``generate_inputs`` keep the
+    full non-negative integer.
+    """
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError(f"seed must be a non-negative int, got {seed!r}")
-    # np.random.seed only accepts 32-bit unsigned seeds; match it for Numba.
-    np.random.seed(seed % 2**32)
-    brian2.seed(seed)
+    seed32 = seed % 2**32
+    np.random.seed(seed32)
+    brian2.seed(seed32)  # also resets the global NumPy state and Brian2 rand buffers
     if _seed_numba is not None:
-        _seed_numba(seed % 2**32)
+        _seed_numba(seed32)
     return SeedRecord(
         seed=seed,
         numpy_version=np.__version__,

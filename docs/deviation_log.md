@@ -1,7 +1,7 @@
 # Deviation Log — Clean-Room Implementation vs Hathway & Goodman (2018)
 
 **Upstream pin:** `ReScience-Archives/Hathway-Goodman-2018` @ `b97268d7880b05a1ef67900b60e537f356f5194e` (fetched read-only under `reference/Hathway-Goodman-2018`, gitignored).
-**Last updated:** 2026-12-17 (Task B8 + fix round 1).
+**Last updated:** 2026-12-17 (Task B11 determinism/portability; B8 + fix round 1 results unchanged).
 **Rule:** any difference from the paper or pinned upstream implementation is recorded here with reason and evidence. Line references without a path are to `reference/Hathway-Goodman-2018/code/`.
 
 ## 1. B6 metrics — clean-room variant of upstream `run_simulation.py` 228–282 (`CL-METRICS-1`)
@@ -128,5 +128,11 @@ Environment: Python 3.12.10, Brian2 2.10.1, NumPy 2.5.5, Matplotlib 3.11.2, Wind
 
 - NN and ATA rules, their Brian2 realization and learning-rule comparison figure (B9/B10); tuned-ATA configuration (B12).
 - Paper-style figures beyond the EPSP kernel/analytic PNG (`save_epsp_figure`): latency, weights, weight trajectories, voltage snapshots, input raster (B10).
-- Sweep configs and experiments: dt sweep, pattern-frequency/jitter/pattern-fraction/initial-weight/deletion sweeps, EPSP jump-vs-kernel, hyperpolarization, tie variant, latency-gap (B12); determinism and environment/constraints docs (B11); full baseline runtime (not executed; reference run blocked, §5).
-- `tests/test_figures.py` and `docs/environment.md`, `constraints.txt` (B10/B11); README quickstart/final results (B13).
+- Sweep configs and experiments: dt sweep, pattern-frequency/jitter/pattern-fraction/initial-weight/deletion sweeps, EPSP jump-vs-kernel, hyperpolarization, tie variant, latency-gap (B12); full baseline runtime (not executed; reference run blocked, §5).
+- Determinism/environment/constraints documentation (B11) is done (`tests/test_determinism.py`, `docs/environment.md`, `constraints.txt`, `docs/method_notes.md` §1.4); README final results/polish (B13).
+
+## 8. B11 determinism hardening and portability
+
+- **No determinism leak found in the core run path.** Verified in-process twice with `tests/test_determinism.py`: `network.run_simulation` already builds a local `Clock(dt=cfg.dt_s * second)` and fresh Brian2 objects per call (never mutates global `defaultclock`); `inputs.generate_inputs` already draws from an explicit local `np.random.default_rng(seed)` independent of global RNG state; `runner.run_config_and_save` already calls `seed_all(cfg.seed)` before every non-cached run (and figure array regeneration calls it too). These tests passed on first run; no changes were needed in `network.py`, `inputs.py`, or `runner.py`.
+- **Fixed `seed_all` for seeds `>= 2**32` (`seeds.py`).** `seed_all` validated any non-negative `int` but passed the raw seed to `brian2.seed(seed)`, which forwards to legacy `np.random.seed` and raised `ValueError: Seed must be between 0 and 2**32 - 1` for larger seeds (while `np.random.seed`/Numba were already reduced mod `2**32`). All legacy RNG seeds (NumPy, Brian2, Numba) now use `seed % 2**32`; `SeedRecord.seed` and `inputs.generate_inputs` (`default_rng`) keep the full seed. Consequence: seeds differing only by a multiple of `2**32` give distinct input spike trains but share legacy global NumPy/Brian2/Numba streams; test added in `tests/test_determinism.py::test_seed_all_supports_large_non_negative_seeds`.
+- **Determinism scope.** Determinism is claimed within the recorded environment/platform (`docs/environment.md`) only; cross-platform bitwise equality is not claimed. On this machine Brian2's default `prefs.codegen.target = "auto"` resolves to the `cython` target (Cython 3.1.3), not `numpy`; `docs/environment.md` records the observed target and the NumPy fallback. Optional Numba seeding remains unexercised locally because the `numba` extra is not installed.

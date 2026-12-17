@@ -1,6 +1,6 @@
 # Method Notes — Clean-Room Model, Numerics, and Benchmarks
 
-**Scope:** equations, units, discretization/scheduler, evaluation-window convention, and measured runtime notes for the current implementation (`HEAD` through Task B8, 2026-12-17). Claims and deviations are tracked in `docs/claim_ledger.md` and `docs/deviation_log.md`.
+**Scope:** equations, units, discretization/scheduler, evaluation-window convention, and measured runtime notes for the current implementation (`HEAD` through Task B11, 2026-12-17). Claims and deviations are tracked in `docs/claim_ledger.md` and `docs/deviation_log.md`.
 
 ## 1. Model equations and units
 
@@ -61,9 +61,16 @@ Tie policies at Δt = 0 (same clock step): `pre_post` (default) gives `+a_plus` 
 
 Clean-room generator (`generate_inputs(input_cfg, duration_s, dt_s, seed)`): sinusoidal per-neuron rate envelope `r(t) = base_mean + amplitude * sin(2π t / 1 s + phase)` with `base_mean = clamp(mean_rate_hz - 10, min_rate_hz, max_rate_hz)` and `amplitude = min(base_mean - min_rate_hz, max_rate_hz - base_mean)` (defaults: 54 ± 24 Hz, peak 78 Hz), Poisson candidates thinned to `r(t)/peak`, gaps > 50 ms bridged with minimal spikes at 50 ms spacing, additive 10 Hz constant Poisson noise (overall mean ≈ 64 Hz). Pattern-carrying neurons are a random subset of `round(n_neurons * pattern_fraction)` IDs; the template is the background spikes of those neurons in `[0, pattern_duration_s)`; pattern starts come from a 50 ms slot grid aligned to t=0 (`n_slots = int(duration_s / 0.05)`, floor/int as upstream): `pattern_frequency = 0.5` uses strictly alternating `[0,1,0,1,...]` slots (first pattern at 0.05 s), and any other valid fraction in `(0,1]` targets `floor(n_slots * pattern_frequency)` non-adjacent slots by rejection sampling (dense non-0.5 targets capped at `ceil(n_slots/2)` and sampled directly as a uniform non-adjacent subset); default 0.25 gives 100 non-adjacent slots in 20 s. The template is pasted at every pattern start with independent `N(0, jitter_sd_ms)` jitter and `deletion_fraction` dropout; out-of-range copies are discarded; duplicates are removed per `(neuron, floor(t/dt))` keeping the earliest time, and `duplicate_fraction = dropped / total_generated`. This still differs from upstream `create_input.py` (RNG, rate dynamics, template handling, no 150 s tripling); see deviation log §4.
 
-### 1.4 Seeding (`src/stdp_patterns/seeds.py`, `inputs.py`)
+### 1.4 Seeding and determinism contract (`src/stdp_patterns/seeds.py`, `inputs.py`, `network.py`, `runner.py`)
 
-`seed_all(seed)` seeds global NumPy `np.random.seed(seed % 2**32)`, `brian2.seed(seed)`, and Numba's RNG if installed, returning a `SeedRecord` with package versions. `generate_inputs` uses an independent `np.random.default_rng(seed)` (PCG64). Determinism is claimed only within a recorded environment/platform (manifest records Python/NumPy/Brian2/Matplotlib versions); bitwise cross-platform identity is not claimed.
+**Contract.** Within the recorded environment and platform (`docs/environment.md`: Python, OS/architecture, NumPy/Brian2/Matplotlib versions, Brian2 device and codegen target), a fixed config and seed reproduces identical results: same input spikes, output spike times, weights, and `summary.json`; repeated in-process runs match bitwise (covered by `tests/test_determinism.py`). Cross-platform, cross-architecture, or cross-version bitwise equality is **not** claimed (floating-point/Brian2 codegen differences may occur); manifests record `git_sha`, `config_hash`, `seed`, and package/Python versions so runs can be compared within the same environment.
+
+**Mechanisms:**
+- `runner.run_config_and_save` calls `seed_all(cfg.seed)` once per non-cached run before generating inputs and simulating (`runner.py` 72); the figure fallback `_load_simulation_arrays` does the same. Cached manifests (`config_hash` match) skip simulation by design.
+- `generate_inputs` uses an independent explicit `np.random.default_rng(seed)` (PCG64) and accepts the full non-negative integer seed; it is unaffected by global NumPy RNG state.
+- Each simulation creates its own `Clock(dt=cfg.dt_s * second)` and fresh Brian2 objects (`network.py` 33–64), so no global `defaultclock` or cross-run device state is shared; the package never calls `set_device`.
+- `seed_all(seed)` validates a non-negative `int` (bools rejected), seeds global legacy NumPy (`np.random.seed(seed32)`), `brian2.seed(seed32)` (which also resets global NumPy and Brian2's rand buffers), and Numba's RNG if installed, reducing `seed32 = seed % 2**32` for those legacy 32-bit RNGs; it returns a `SeedRecord(seed=raw seed, numpy_version, brian2_version, numba_version or None)`. Seeds `>= 2**32` therefore work but share legacy RNG streams with their low 32 bits (while `default_rng` keeps the full seed). Optional Numba seeding is not exercised locally because the `numba` extra is not installed.
+- `synapse_code`/`probe_*` objects are deterministic (no random noise in the neuron or synapse model); the only stochastic component is input generation via `default_rng`.
 
 ## 2. Discretization and scheduler
 
@@ -85,7 +92,7 @@ Clean-room generator (`generate_inputs(input_cfg, duration_s, dt_s, seed)`): sin
 
 ## 4. Benchmarks and runtime notes
 
-**Environment (measured 2026-12-17):** Windows, Python 3.12.10, NumPy 2.5.5, Brian2 2.10.1, Matplotlib 3.11.2, joblib 1.6.0; default Brian2 runtime device.
+**Environment (measured 2026-12-17; full details and install commands in `docs/environment.md`):** Windows 11 ARM64, Python 3.12.10, NumPy 2.5.5, Brian2 2.10.1, Matplotlib 3.11.2, joblib 1.6.0, pytest 9.2.0, Cython 3.1.3; default Brian2 runtime device with `prefs.codegen.target="auto"` resolving to the `cython` target on this machine.
 
 | Run | Config | Command | Wall time | Result |
 |---|---|---|---|---|
