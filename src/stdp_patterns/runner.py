@@ -43,6 +43,9 @@ def _git_sha() -> str:
     return proc.stdout.strip() or "unknown"
 
 
+ARTIFACT_NAMES = ("summary.json", "output_spikes.npy", "final_weights.npy", "inputs.npz")
+
+
 def _cached_manifest(manifest_path: Path, cfg_hash: str) -> bool:
     if not manifest_path.exists():
         return False
@@ -50,7 +53,9 @@ def _cached_manifest(manifest_path: Path, cfg_hash: str) -> bool:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return False
-    return isinstance(manifest, dict) and manifest.get("config_hash") == cfg_hash
+    if not (isinstance(manifest, dict) and manifest.get("config_hash") == cfg_hash):
+        return False
+    return all((manifest_path.parent / name).exists() for name in ARTIFACT_NAMES)
 
 
 def run_config_and_save(
@@ -58,7 +63,8 @@ def run_config_and_save(
 ) -> Path:
     """Run a config end-to-end and save outputs, summary, and manifest to out_dir.
 
-    Skips the run when out_dir/manifest.json already records the same config_hash.
+    Skips the run when out_dir/manifest.json records the same config_hash and all
+    output artifacts exist (tracked manifests in fresh clones lack gitignored binaries).
     """
     cfg: RunConfig = load_config(config_path)
     validate_config(cfg)

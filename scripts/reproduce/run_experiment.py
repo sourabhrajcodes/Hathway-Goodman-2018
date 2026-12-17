@@ -25,7 +25,7 @@ from typing import Any
 import numpy as np
 
 from stdp_patterns.config import RunConfig, config_hash, load_config, validate_config
-from stdp_patterns.runner import run_config_and_save
+from stdp_patterns.runner import ARTIFACT_NAMES, run_config_and_save
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_DIR = ROOT / "experiments" / "configs"
@@ -301,7 +301,9 @@ def _execute_run(
     manifest_path = out_dir / "manifest.json"
     status_path = out_dir / "run_status.json"
 
-    if manifest_path.exists() and (out_dir / "summary.json").exists():
+    if manifest_path.exists() and all(
+        (out_dir / name).exists() for name in ARTIFACT_NAMES
+    ):
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):

@@ -376,6 +376,13 @@ def test_runner_cache_and_rerun_on_config_change(tmp_path):
     assert out2 == out
     assert (out2 / "manifest.json").read_text(encoding="utf-8") == manifest1
 
+    # Manifest without its gitignored binary artifacts (fresh-clone layout) is not cached.
+    (out / "final_weights.npy").unlink()
+    out_regen = run_config_and_save(cfg_path, out_dir, preset="reduced")
+    assert out_regen == out
+    assert (out / "final_weights.npy").exists()
+    assert (out / "summary.json").exists()
+
     # Changed config -> new hash -> full rerun and fresh manifest.
     cfg_path.write_text(TINY_TOML.replace("seed = 7", "seed = 8"), encoding="utf-8")
     out3 = run_config_and_save(cfg_path, out_dir, preset="reduced")

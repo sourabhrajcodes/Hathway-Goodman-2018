@@ -1,6 +1,7 @@
 import json
 import shutil
 import struct
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -146,6 +147,38 @@ def test_resolve_config_missing_config_hash_raises(tmp_path):
     (no_hash / "manifest.json").write_text("{}", encoding="utf-8")
     with pytest.raises(ValueError, match="config_hash"):
         _resolve_config(no_hash)
+
+
+def test_run_reduced_cli_out_override(tmp_path, monkeypatch, capsys):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "reproduce"))
+    import run_reduced
+
+    out_dir = tmp_path / "custom_out"
+    calls = {}
+
+    def fake_run(config_path, out, preset):
+        assert preset == "reduced"
+        out = Path(out)
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "summary.json").write_text(json.dumps({"success": False}), encoding="utf-8")
+        calls["out"] = out
+        return out
+
+    def fake_figs(results_dir, fig_dir):
+        calls["figs"] = (Path(results_dir), Path(fig_dir))
+        return []
+
+    monkeypatch.setattr(run_reduced, "run_config_and_save", fake_run)
+    monkeypatch.setattr(
+        run_reduced, "save_epsp_figure", lambda cfg, path: calls.setdefault("epsp", Path(path))
+    )
+    monkeypatch.setattr(run_reduced, "save_comparison_figures", fake_figs)
+
+    assert run_reduced.main(["--out", str(out_dir)]) == 0
+    assert calls["out"] == out_dir
+    assert calls["epsp"] == out_dir / "epsp.png"
+    assert calls["figs"] == (out_dir, out_dir / "figures")
+    assert '"success": false' in capsys.readouterr().out
 
 
 def test_verdict_text_derives_reason_from_summary_fields():
