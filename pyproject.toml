@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "stdp-pattern-replication"
 version = "0.1.0"
 description = "Clean-room replication and research extension of Hathway & Goodman (2018) / Masquelier et al. (2008) STDP pattern learning"
+license = "GPL-3.0-only"
 requires-python = ">=3.12"
 dependencies = [
     "numpy",
